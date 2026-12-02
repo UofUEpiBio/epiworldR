@@ -5,14 +5,18 @@ come from contact layers. This is a breaking release: code written for 0.x
 needs the changes below, and removed functions are defunct (calling them is an
 error that names the replacement; see `?"epiworldR-defunct"`).
 
-* Re-vendored to epiworld `7d731a63` (Phase 6b, UofUEpiBio/epiworld#389): the
-  hazard of each contact is cached and computed with epiworld's own `log1m()`,
-  so runs are faster. Random graphs and geometric stage durations use the
-  same functions. Results have the same distribution as in Phase 6a, but a
-  run with the same seed can diverge from 6a's where a last-bit difference
-  flips one draw. The C++ library also gained a
-  [migration guide](https://github.com/UofUEpiBio/epiworld/blob/v1-layers/docs/impl/migrating-to-1.0.md)
-  and the `epiworld::math` namespace for C++ extensions.
+* Re-vendored to epiworld `7d731a63` (Phase 6b, UofUEpiBio/epiworld#389).
+  Runs are faster: the model keeps the hazard `-log(1 - p)` of the last
+  probability it saw (consecutive contacts usually share it) and computes new
+  ones with epiworld's own `log1m()`. Random graphs and geometric stage
+  durations use the same functions. Results have the same distribution as in
+  Phase 6a, but a run with the same seed can diverge from 6a's where a
+  last-bit difference flips one draw. For C++ code (`cpp_source_epiworld()`
+  extensions): `dpois()`, `dgenint()`, `gen_int_mean()` and `log_factorial()`
+  moved into the new namespace `epiworld::math`, with `log1m()`,
+  `logistic()`, `logit()` and `geometric_skip()`, so existing calls need the
+  `math::` prefix. The C++ library also has a
+  [migration guide](https://github.com/UofUEpiBio/epiworld/blob/v1-layers/docs/impl/migrating-to-1.0.md).
 
 * Exposures are now independent (epiworld Phase 6a, UofUEpiBio/epiworld#388).
   A susceptible agent escapes infection with probability `prod((1 - p)^w)`
