@@ -7,8 +7,10 @@ error that names the replacement; see `?"epiworldR-defunct"`).
 
 * Re-vendored to epiworld `7d731a63` (Phase 6b, UofUEpiBio/epiworld#389): the
   hazard of each contact is cached and computed with epiworld's own `log1m()`,
-  so runs are faster; results can differ from Phase 6a only in the last bits
-  of floating-point values. The C++ library also gained a
+  so runs are faster. Random graphs and geometric stage durations use the
+  same functions. Results have the same distribution as in Phase 6a, but a
+  run with the same seed can diverge from 6a's where a last-bit difference
+  flips one draw. The C++ library also gained a
   [migration guide](https://github.com/UofUEpiBio/epiworld/blob/v1-layers/docs/impl/migrating-to-1.0.md)
   and the `epiworld::math` namespace for C++ extensions.
 
