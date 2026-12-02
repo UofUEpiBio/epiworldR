@@ -5,6 +5,13 @@ come from contact layers. This is a breaking release: code written for 0.x
 needs the changes below, and removed functions are defunct (calling them is an
 error that names the replacement; see `?"epiworldR-defunct"`).
 
+* Re-vendored to epiworld `7d731a63` (Phase 6b, UofUEpiBio/epiworld#389): the
+  hazard of each contact is cached and computed with epiworld's own `log1m()`,
+  so runs are faster; results can differ from Phase 6a only in the last bits
+  of floating-point values. The C++ library also gained a
+  [migration guide](https://github.com/UofUEpiBio/epiworld/blob/v1-layers/docs/impl/migrating-to-1.0.md)
+  and the `epiworld::math` namespace for C++ extensions.
+
 * Exposures are now independent (epiworld Phase 6a, UofUEpiBio/epiworld#388).
   A susceptible agent escapes infection with probability `prod((1 - p)^w)`
   over its infected contacts in every layer, where `w` is the weight of the
