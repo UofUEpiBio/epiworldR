@@ -56,6 +56,11 @@ Syncs the C++ core with epiworld 0.19.0 (commit c340f87).
   although they were still counted. Results with the full set of threads are
   unchanged.
 
+* Models with a `globalevent_fun()` event are now garbage collected when the
+  event function can reach the model (e.g., a closure created next to it).
+  Before, the function was kept alive from C++ as a GC root, so such models,
+  and all their C++ memory, were never freed (#217).
+
 # epiworldR 0.18.0-0
 
 Syncs the C++ core with epiworld 0.18.0.

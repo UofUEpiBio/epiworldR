@@ -346,9 +346,15 @@ SEXP clone_model_cpp(const SEXP & model) {
 
   external_pointer<const Model<>> modelptr(model);
 
-  return external_pointer<Model<>>(
+  external_pointer<Model<>> cloned(
     new Model<>(*modelptr)
   );
+
+  // The copied global events call the same R functions, so the clone keeps
+  // them alive too (see add_globalevent_cpp()).
+  R_SetExternalPtrProtected(cloned, R_ExternalPtrProtected(model));
+
+  return cloned;
 
 }
 

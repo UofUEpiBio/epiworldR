@@ -100,6 +100,17 @@ SEXP add_globalevent_cpp(
 
   modelptr->add_globalevent(*eventptr);
 
+  // Events from globalevent_fun() keep their R function in the protected
+  // slot of the event's external pointer. Append it to the model's protected
+  // slot so the function lives as long as the model, while still being
+  // traced by R's GC (a cycle through the model can then be collected).
+  SEXP fun = R_ExternalPtrProtected(event);
+  if (fun != R_NilValue) {
+    SEXP funs = PROTECT(Rf_cons(fun, R_ExternalPtrProtected(model)));
+    R_SetExternalPtrProtected(model, funs);
+    UNPROTECT(1);
+  }
+
   return model;
 
 }
@@ -120,7 +131,7 @@ SEXP rm_globalevent_cpp(
 
 [[cpp11::register]]
 SEXP globalevent_fun_cpp(
-    cpp11::function fun,
+    SEXP fun,
     std::string name,
     int day
     ) {
@@ -130,6 +141,11 @@ SEXP globalevent_fun_cpp(
   // nthreads > 1, this lambda is invoked from OpenMP worker threads, which
   // is undefined behavior. Users must set nthreads = 1 when using
   // globalevent_fun() with run_multiple().
+  //
+  // The lambda holds a plain SEXP, not a cpp11::function: a preserved object
+  // is a GC root, so a closure that can reach the model would keep the model
+  // alive forever (#217). The function is kept alive by the protected slot of
+  // the event's external pointer and, once added, of the model's.
   GlobalFun<int> fun_call = [fun](Model<int> * model) -> void {
 
     cpp11::external_pointer<Model<int>> modelptr(model, false);
@@ -137,15 +153,20 @@ SEXP globalevent_fun_cpp(
     sexp modelptrs(modelptr);
     modelptrs.attr("class") = "epiworld_model";
 
-    fun(modelptr);
+    cpp11::function r_fun(fun);
+    r_fun(modelptr);
 
     return;
 
   };
 
-  return external_pointer<GlobalEvent<int>>(
+  external_pointer<GlobalEvent<int>> eventptr(
     new GlobalEvent<int>(fun_call, name, day)
   );
+
+  R_SetExternalPtrProtected(eventptr, fun);
+
+  return eventptr;
 
 
 }
