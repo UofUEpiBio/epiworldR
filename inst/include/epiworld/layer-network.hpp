@@ -159,8 +159,9 @@ public:
      * @brief The neighbors of `agent` that carry a virus, written to `out`
      * (room for `get_degree(agent)` entries).
      * @details Neighbors in a state flagged in `exclude` (if not null) are
-     * skipped. With `Record`, each contact is reported to the model's
-     * post-sampling callback.
+     * skipped, and contacts are thinned by the contact weights (see
+     * `Model::thin_contacts()`). With `Record`, each contact is reported to
+     * the model's post-sampling callback.
      * @return The number of contacts written.
      */
     template< bool Record >
@@ -669,6 +670,7 @@ inline size_t Network::pull(
     // the neighbor's `Agent`; the contacts kept, and their order, are the same.
     const char * carrier = model.get_agent_carrier();
     auto & agents = model.get_agents();
+    const bool thinned = model.contacts_thinned;
 
     for (size_t j : row)
     {
@@ -682,6 +684,10 @@ inline size_t Network::pull(
             continue;
 
         if (neighbor.get_virus() == nullptr)
+            continue;
+
+        // A contact thinned by the contact weights did not happen
+        if (thinned && !model.contact_happens(agent, j))
             continue;
 
         // The post-sampling callback sees every eligible contact

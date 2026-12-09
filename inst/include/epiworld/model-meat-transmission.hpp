@@ -434,6 +434,7 @@ inline void Model::transmission_push_impl()
     // A pull visits only queued agents, unless a layer is blind to the queue
     // (a contact matrix): then it visits everyone, and so does the push
     const bool queue_filter = use_queuing && !has_queue_blind_layer();
+    const bool thinned = contacts_thinned;
 
     // Phase 1: every carrier that can transmit adds its hazards to the eligible
     // agents it reaches. Nothing changes state until events_run(), so this sees
@@ -538,6 +539,10 @@ inline void Model::transmission_push_impl()
 
                     // Pulling only updates queued agents.
                     if (queue_filter && (queue[i_id] <= 0))
+                        continue;
+
+                    // A contact thinned by the contact weights did not happen
+                    if (thinned && !contact_happens(j_id, i_id))
                         continue;
 
                     // The post-sampling callback and the layer's log see every

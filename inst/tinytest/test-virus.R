@@ -233,3 +233,63 @@ add_virus(m, v, assign_count(10))
 verbose_off(m)
 run(m, ndays = 10, seed = 1)
 expect_equal(subset(get_hist_total(m), date == 10 & stage == "Infected")$counts, 10)
+
+# Fractional and parameter contact weights --------------------------------------
+# A weight thins the contacts: with the Infected stage at 1/2, an infectious
+# agent logs about half of the contacts it has at weight 1 (a thinned contact
+# is not logged). A parameter weight, or a reduction, gives the same run as the
+# equivalent number, and the agents stay in the layers whatever its value.
+n_contacts <- function(weight, reduction = FALSE) {
+  v <- sir_virus("Thin")
+  if (reduction) {
+    set_contact_reduction(v, "Infected", weight)
+  } else {
+    set_contact(v, "Infected", weight)
+  }
+  m <- Model(1000)
+  add_param(m, "Recovery rate", 0)
+  add_param(m, "Transmission probability", 0)
+  add_param(m, "Away", 0.5)
+  mixing <- layer_mixing("mixing", rep(0, 1000), contact_matrix = 5)
+  enable_tracing(mixing, max_contacts = 1000)
+  add_layer(m, mixing)
+  add_virus(m, v, assign_count(100))
+  verbose_off(m)
+  run(m, ndays = 1, seed = 1)
+  nrow(get_tracing(mixing))
+}
+
+full <- n_contacts(1)
+half <- n_contacts(0.5)
+expect_true(full > 300)
+expect_true(abs(half / full - 0.5) < 0.1)
+
+expect_identical(n_contacts("Away"), half)
+expect_identical(n_contacts("Away", reduction = TRUE), half)
+
+v <- sir_virus("Param")
+set_contact(v, "Infected", "Away")
+set_contact_reduction(v, "Recovered", "Away")
+stages <- get_stages(v)
+expect_equal(stages$contact, c(1, 1, 1))
+expect_equal(stages$contact_param, c("", "Away", "Away"))
+expect_equal(stages$contact_reduction, c(FALSE, FALSE, TRUE))
+
+# A weight of 0 as a parameter thins every contact but leaves the agents in
+# the layers; a value outside [0, 1] is an error when the model reads it
+set_contact(v, "Recovered", 1)
+m <- Model(1000)
+add_param(m, "Recovery rate", 0)
+add_param(m, "Transmission probability", 1)
+add_param(m, "Away", 0)
+add_layer(m, layer_mixing("mixing", rep(0, 1000), contact_matrix = 5))
+add_virus(m, v, assign_count(10))
+verbose_off(m)
+run(m, ndays = 5, seed = 1)
+expect_equal(subset(get_hist_total(m), date == 5 & stage == "Infected")$counts, 10)
+set_param(m, "Away", 1.5)
+expect_error(run(m, ndays = 5, seed = 1))
+
+# Numbers outside [0, 1] are errors
+expect_error(set_contact(v, "Infected", 1.5), "less than or equal to 1")
+expect_error(set_contact(v, "Infected", -0.1), "greater than or equal to 0")

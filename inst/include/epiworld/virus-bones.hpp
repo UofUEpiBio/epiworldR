@@ -128,6 +128,9 @@ public:
     ///@{
     int add_stage(std::string label, unsigned int flags = 0u);
     void set_contact(int s, epiworld_double weight);
+    void set_contact(int s, std::string param);
+    void set_contact(int s, const char * param) { set_contact(s, std::string(param)); }
+    void set_contact_reduction(int s, std::string param);
     TransitionRef infection(Nodes from, int to, Value per_contact);
     TransitionRef rate(Nodes from, int to, Value daily_probability);
     TransitionRef after(int from, int to, Duration d);

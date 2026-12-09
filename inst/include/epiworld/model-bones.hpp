@@ -344,6 +344,22 @@ protected:
     ///@}
 
     /**
+     * @name Contact weights
+     * @details The weight of a state (a cell) is its status's weight times
+     * its stages' (see `NaturalHistory::set_contact()`): 1 for the states
+     * out of every layer, which are never met. They are built at `reset()`;
+     * with a weight that is a model parameter, they are read again at every
+     * step. `contacts_thinned` is false when every weight is 1, so that the
+     * samplers skip thinning (and take no random draw for it).
+     */
+    ///@{
+    std::vector< double > state_weight;  ///< [state]
+    bool contacts_thinned = false;       ///< Some weight is below 1, or a parameter
+    bool contacts_dynamic = false;       ///< Some weight is a parameter
+    void contact_weights_refresh(bool reset);
+    ///@}
+
+    /**
      * @name Network transmission
      *
      * @details See `set_transmission_mode()` and
@@ -1110,6 +1126,24 @@ public:
      * @throws std::logic_error if `agent` carries a virus.
      */
     Virus * sample_virus(Agent * agent);
+
+    /**
+     * @name Contact weights
+     * @brief For samplers of your own: a contact between two agents happens
+     * with the product of their contact weights (`NaturalHistory::set_contact()`;
+     * 1 for most). A sampler lists its contacts, applies this *before* logging
+     * them (a thinned contact did not happen), and the weights 0 and 1 draw
+     * nothing.
+     */
+    ///@{
+    /// Whether a contact between agents `a` and `b` happens (draws only if
+    /// their weights multiply to less than 1)
+    bool contact_happens(size_t a, size_t b);
+
+    /// Drops from `out[first:]` the contacts of `agent` that do not happen
+    /// (order kept); returns how many are left.
+    size_t thin_contacts(size_t agent, std::vector< size_t > & out, size_t first);
+    ///@}
 
     /**
      * @name Transmission mode

@@ -1692,8 +1692,9 @@ inline size_t Mixing::sample(
 
     }
 
-    // Reporting the interactions, only if somebody listens
-    const size_t n_sampled = out.size() - first;
+    // Contacts thinned by the contact weights did not happen: they are not
+    // reported. Reporting the interactions, only if somebody listens
+    const size_t n_sampled = model.thin_contacts(agent, out, first);
     this->trace(out.data() + first, n_sampled, agent);
     if (model.has_post_sampling())
         model.register_sampled_contacts(

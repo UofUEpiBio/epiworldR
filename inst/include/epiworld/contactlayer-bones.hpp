@@ -54,9 +54,12 @@
  * ### Who takes part: excluded statuses, closing
  *
  * An agent in a status or stage of contact weight 0 (`set_contact()`) is out
- * of every layer. `exclude_status()` takes the agents in a status out of this
- * layer only: e.g., the school layer excludes "Quarantined", while the
- * household layer keeps them. An agent out of a layer neither samples it nor is
+ * of every layer; one of a weight between 0 and 1 is present, and its
+ * contacts are thinned (`Model::thin_contacts()`: a sampler applies it before
+ * logging a contact, which did not happen if it was thinned).
+ * `exclude_status()` takes the agents in a status out of this layer only:
+ * e.g., the school layer excludes "Quarantined", while the household layer
+ * keeps them. An agent out of a layer neither samples it nor is
  * sampled through it, in both directions, and a mixing layer counts only the
  * agents present (its contact rate stays constant; within groups, the
  * probability per pair does). Who is out is the status, so the status history
@@ -308,8 +311,10 @@ public:
      * post-sampling callback, if there is one.
      * @details This is the layer's part of a pull. Contacts in a state flagged
      * in `exclude` (if not null) are skipped: the model passes the layer's
-     * `silent()` mask (states that transmit nothing here). Whether the contacts are able to
-     * infect (their viruses, the weight) is up to the model.
+     * `silent()` mask (states that transmit nothing here). The contacts
+     * thinned by the contact weights (`Model::contact_happens()`) are left out
+     * before they are reported. Whether the contacts are able to infect
+     * (their viruses, the weight) is up to the model.
      * @return The number of contacts appended.
      */
     virtual size_t sample(

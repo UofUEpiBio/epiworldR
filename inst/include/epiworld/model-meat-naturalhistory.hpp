@@ -113,6 +113,7 @@ inline void Model::nh_build_states()
             nh->stage_labels.push_back("Removed (other disease)");
             nh->stage_flags.push_back(0u);
             nh->stage_contact.push_back(0.0);
+            nh->stage_contact_ref.emplace_back();
             nh->stages.push_back(StageInfo());
             track.removed_other = static_cast< int >(nh->get_n_stages()) - 1;
             track.nh = std::move(nh);
@@ -225,6 +226,87 @@ inline void Model::nh_build_states()
 
     // The index has one slot per state; it is rebuilt when the next run starts
     state_index_ready = false;
+
+}
+
+// Contact weights -------------------------------------------------------------
+
+inline void Model::contact_weights_refresh(bool reset)
+{
+
+    // Between resets, only the parameters change
+    if (!reset && !contacts_dynamic)
+        return;
+
+    const size_t ns = static_cast< size_t >(nstates);
+    const size_t nk = nh_nstatus();
+
+    // The weight of each status and of each disease's stages
+    auto weights = [this](const NaturalHistory & h) {
+        std::vector< double > w(h.get_n_stages());
+        for (size_t s = 0u; s < w.size(); ++s)
+            w[s] = h.contact_weight(static_cast< int >(s), *this);
+        return w;
+    };
+
+    const std::vector< double > status_w = st ?
+        weights(*st) : std::vector< double >{1.0};
+
+    bool dynamic = st && st->has_contact_param();
+    std::vector< std::vector< double > > stage_w;
+    for (const auto & track : tracks)
+    {
+        stage_w.push_back(weights(*track.nh));
+        dynamic = dynamic || track.nh->has_contact_param();
+    }
+
+    state_weight.assign(ns, 1.0);
+    bool thinned = dynamic;
+    for (size_t c = 0u; c < ns; ++c)
+    {
+
+        // The states out of every layer are never met
+        if (!state_excluded.empty() && state_excluded[c])
+            continue;
+
+        double w = status_w[c % nk];
+        for (size_t t = 0u; t < tracks.size(); ++t)
+            w *= stage_w[t][static_cast< size_t >(tracks[t].stage_at[c])];
+
+        state_weight[c] = w;
+        thinned = thinned || (w < 1.0);
+
+    }
+
+    contacts_dynamic = dynamic;
+    contacts_thinned = thinned;
+
+}
+
+inline bool Model::contact_happens(size_t a, size_t b)
+{
+    const double w = state_weight[agent_state[a]] * state_weight[agent_state[b]];
+    // A weight of 0 (a parameter that is 0 now) draws nothing either
+    return (w >= 1.0) || ((w > 0.0) && (runif() < w));
+}
+
+inline size_t Model::thin_contacts(
+    size_t agent,
+    std::vector< size_t > & out,
+    size_t first
+)
+{
+
+    if (contacts_thinned)
+    {
+        size_t kept = first;
+        for (size_t k = first; k < out.size(); ++k)
+            if (contact_happens(agent, out[k]))
+                out[kept++] = out[k];
+        out.resize(kept);
+    }
+
+    return out.size() - first;
 
 }
 

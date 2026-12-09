@@ -5,6 +5,7 @@
 \alias{epiworld_virus}
 \alias{add_stage}
 \alias{set_contact}
+\alias{set_contact_reduction}
 \alias{add_infection}
 \alias{add_rate}
 \alias{add_after}
@@ -23,6 +24,8 @@ virus(name, ...)
 add_stage(virus, label, infectious = FALSE, carrier = infectious)
 
 set_contact(virus, stage, weight)
+
+set_contact_reduction(virus, stage, param)
 
 add_infection(virus, from, to, rate, transition_name = NULL)
 
@@ -63,10 +66,15 @@ Details).}
 
 \item{stage}{Character scalar. A stage, by label.}
 
-\item{weight}{Numeric scalar. The stage's contact weight (default 1). \code{0}
-takes its agents out of every layer: they are not met and do not transmit.
-On networks, a fraction scales the per-contact probability; mixing layers
-thin the contacts.}
+\item{weight}{The stage's contact weight (default 1): a number in
+\verb{[0, 1]}, or the name of a model parameter (a string) read at every step.
+\code{0} as a number takes its agents out of every layer: they are not met and
+do not transmit. A fraction thins the contacts (see Details).}
+
+\item{param, replacement}{Character scalars. In \code{use_param()}, the model
+parameter the transitions name, and the one this virus reads instead. In
+\code{set_contact_reduction()}, the model parameter the stage's weight is 1
+minus.}
 
 \item{from}{Character vector. The stages the transition leaves (by label).
 \code{add_after()} takes one.}
@@ -93,9 +101,6 @@ object from one of the \link{duration} functions.}
 the agent entered this stage (in the same infection), instead of the day it
 entered \code{from}.}
 
-\item{param, replacement}{Character scalars. The model parameter the
-transitions name, and the one this virus reads instead.}
-
 \item{x}{A virus or a model.}
 
 \item{model}{An object of class \code{epiworld_model}.}
@@ -109,12 +114,16 @@ nobody.}
 \value{
 \itemize{
 \item \code{virus()} returns a virus, of class \code{epiworld_virus}.
-\item \code{add_stage()}, \code{set_contact()}, \code{add_infection()}, \code{add_rate()},
+\item \code{add_stage()}, \code{set_contact()}, \code{set_contact_reduction()},
+\code{add_infection()}, \code{add_rate()},
 \code{add_after()}, \code{add_external()} and \code{use_param()} return the virus
 (invisibly), so they can be chained.
 \item \code{get_stages()} returns a data frame with the stages of a virus (label,
 whether they carry the virus or transmit it, and their contact weight), or
-the labels of a model's stages.
+the labels of a model's stages. The weight of a stage that reads a
+parameter shows as 1; if the virus has any, the columns \code{contact_param}
+(the parameter's name, \code{""} for a number) and \code{contact_reduction}
+(whether the weight is 1 minus it) say which.
 }
 }
 \description{
@@ -139,6 +148,19 @@ agent leaves on the day it ends, unless a rate fired first.
 The first stage is where agents start. Entering a stage that is not a
 carrier releases the virus. A death is a stage with contact weight 0 and no
 exits.
+
+\strong{Contact weights.} A stage's weight says who takes part in the contacts.
+A weight \code{w} between 0 and 1 \emph{thins} the contacts: a contact with an agent
+in the stage happens with \code{w} times the probability it would have at weight
+1, and between two agents the weights multiply. A thinned contact does not
+happen, so it is not logged by \code{\link[=enable_tracing]{enable_tracing()}}. This is not the layer's
+weight (\code{\link[=set_weight]{set_weight()}}), which keeps the contact and scales its hazard.
+\code{set_contact(virus, stage, "Param")} reads the weight from a model
+parameter at every step, and \code{set_contact_reduction()} takes 1 minus it (a
+reduction of contacts, e.g., 0.8 to cut them by 80\%). With a parameter, the
+agents stay in the layers whatever its value: 0 thins every contact with
+them. A value outside \verb{[0, 1]} is an error when the model reads it. A
+number outside \verb{[0, 1]} is an error right away.
 
 \strong{Strains.} A virus added to a model is a variant with its own id. A strain
 of the model's virus is a copy (\code{clone_epi(get_virus(model, 0))}) with its own
