@@ -89,9 +89,9 @@
 #' - `get_stages()` returns a data frame with the stages of a virus (label,
 #'   whether they carry the virus or transmit it, and their contact weight), or
 #'   the labels of a model's stages. The weight of a stage that reads a
-#'   parameter shows as 1; if the virus has any, the columns `contact_param`
-#'   (the parameter's name, `""` for a number) and `contact_reduction`
-#'   (whether the weight is 1 minus it) say which.
+#'   parameter shows as 1; the columns `contact_param` (the parameter's name,
+#'   `""` for a number) and `contact_reduction` (whether the weight is 1 minus
+#'   it) say which.
 #' @examples
 #' # An SIR, from scratch
 #' flu <- virus("Flu")
@@ -174,10 +174,10 @@ set_contact <- function(virus, stage, weight) {
 
   stopifnot_virus(virus)
   stopifnot_string(stage)
-  if (is.character(weight)) {
-    stopifnot_string(weight)
+  stopifnot_scalar(stage)
+  stopifnot_scalar(weight)
+  if (is.character(weight))
     return(invisible(set_contact_param_cpp(virus, stage, weight)))
-  }
   stopifnot_double(weight, lb = 0, ub = 1)
   invisible(set_contact_cpp(virus, stage, as.double(weight)))
 
@@ -190,6 +190,8 @@ set_contact_reduction <- function(virus, stage, param) {
   stopifnot_virus(virus)
   stopifnot_string(stage)
   stopifnot_string(param)
+  stopifnot_scalar(stage)
+  stopifnot_scalar(param)
   invisible(set_contact_reduction_cpp(virus, stage, param))
 
 }
@@ -315,11 +317,7 @@ get_stages <- function(x, ...) UseMethod("get_stages")
 
 #' @export
 get_stages.epiworld_virus <- function(x, ...) {
-  ans <- as.data.frame(get_stages_virus_cpp(x))
-  # The columns of the parameter weights show only when there are any
-  if (all(ans$contact_param == ""))
-    ans[c("contact_param", "contact_reduction")] <- NULL
-  ans
+  as.data.frame(get_stages_virus_cpp(x))
 }
 
 #' @export

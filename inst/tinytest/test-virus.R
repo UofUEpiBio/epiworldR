@@ -23,7 +23,9 @@ expect_identical(
     stage      = c("Susceptible", "Infected", "Recovered"),
     carrier    = c(FALSE, TRUE, FALSE),
     infectious = c(FALSE, TRUE, FALSE),
-    contact    = c(1, 1, 1)
+    contact           = c(1, 1, 1),
+    contact_param     = c("", "", ""),
+    contact_reduction = c(FALSE, FALSE, FALSE)
   )
 )
 
@@ -293,3 +295,11 @@ expect_error(run(m, ndays = 5, seed = 1))
 # Numbers outside [0, 1] are errors
 expect_error(set_contact(v, "Infected", 1.5), "less than or equal to 1")
 expect_error(set_contact(v, "Infected", -0.1), "greater than or equal to 0")
+
+# One value, not NA; an integer weight is a number
+expect_error(set_contact(v, "Infected", c(0.5, 0.2)), "one value")
+expect_error(set_contact(v, "Infected", NA_character_), "one value")
+expect_error(set_contact(v, c("Infected", "Recovered"), 1), "one value")
+expect_error(set_contact_reduction(v, "Infected", NA_character_), "one value")
+expect_silent(set_contact(v, "Infected", 1L))
+expect_equal(get_stages(v)$contact_param, c("", "", ""))

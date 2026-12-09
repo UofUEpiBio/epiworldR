@@ -121,9 +121,9 @@ nobody.}
 \item \code{get_stages()} returns a data frame with the stages of a virus (label,
 whether they carry the virus or transmit it, and their contact weight), or
 the labels of a model's stages. The weight of a stage that reads a
-parameter shows as 1; if the virus has any, the columns \code{contact_param}
-(the parameter's name, \code{""} for a number) and \code{contact_reduction}
-(whether the weight is 1 minus it) say which.
+parameter shows as 1; the columns \code{contact_param} (the parameter's name,
+\code{""} for a number) and \code{contact_reduction} (whether the weight is 1 minus
+it) say which.
 }
 }
 \description{
