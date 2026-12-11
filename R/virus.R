@@ -12,10 +12,10 @@
 #' (implies `carrier`).
 #' @param carrier Logical scalar. Whether agents in the stage hold the virus.
 #' @param stage Character scalar. A stage, by label.
-#' @param weight Numeric scalar. The stage's contact weight (default 1). `0`
-#' takes its agents out of every layer: they are not met and do not transmit.
-#' On networks, a fraction scales the per-contact probability; mixing layers
-#' thin the contacts.
+#' @param weight The stage's contact weight (default 1): a number in
+#' `[0, 1]`, or the name of a model parameter (a string) read at every step.
+#' `0` as a number takes its agents out of every layer: they are not met and
+#' do not transmit. A fraction thins the contacts (see Details).
 #' @param from Character vector. The stages the transition leaves (by label).
 #' `add_after()` takes one.
 #' @param to Character scalar. The stage the transition enters.
@@ -35,8 +35,10 @@
 #' entered `from`.
 #' @param transition_name Character scalar or `NULL`. The transition's name
 #' (default: `"From -> To"`), used by the outputs and by [fire()].
-#' @param param,replacement Character scalars. The model parameter the
-#' transitions name, and the one this virus reads instead.
+#' @param param,replacement Character scalars. In `use_param()`, the model
+#' parameter the transitions name, and the one this virus reads instead. In
+#' `set_contact_reduction()`, the model parameter the stage's weight is 1
+#' minus.
 #' @param ... Not used: a virus takes no prevalence or probabilities (see
 #' Details).
 #'
@@ -56,6 +58,19 @@
 #' carrier releases the virus. A death is a stage with contact weight 0 and no
 #' exits.
 #'
+#' **Contact weights.** A stage's weight says who takes part in the contacts.
+#' A weight `w` between 0 and 1 *thins* the contacts: a contact with an agent
+#' in the stage happens with `w` times the probability it would have at weight
+#' 1, and between two agents the weights multiply. A thinned contact does not
+#' happen, so it is not logged by [enable_tracing()]. This is not the layer's
+#' weight ([set_weight()]), which keeps the contact and scales its hazard.
+#' `set_contact(virus, stage, "Param")` reads the weight from a model
+#' parameter at every step, and `set_contact_reduction()` takes 1 minus it (a
+#' reduction of contacts, e.g., 0.8 to cut them by 80%). With a parameter, the
+#' agents stay in the layers whatever its value: 0 thins every contact with
+#' them. A value outside `[0, 1]` is an error when the model reads it. A
+#' number outside `[0, 1]` is an error right away.
+#'
 #' **Strains.** A virus added to a model is a variant with its own id. A strain
 #' of the model's virus is a copy (`clone_epi(get_virus(model, 0))`) with its own
 #' name; `use_param()` points its transitions to other parameters, so the
@@ -67,12 +82,16 @@
 #'
 #' @returns
 #' - `virus()` returns a virus, of class `epiworld_virus`.
-#' - `add_stage()`, `set_contact()`, `add_infection()`, `add_rate()`,
+#' - `add_stage()`, `set_contact()`, `set_contact_reduction()`,
+#'   `add_infection()`, `add_rate()`,
 #'   `add_after()`, `add_external()` and `use_param()` return the virus
 #'   (invisibly), so they can be chained.
 #' - `get_stages()` returns a data frame with the stages of a virus (label,
 #'   whether they carry the virus or transmit it, and their contact weight), or
-#'   the labels of a model's stages.
+#'   the labels of a model's stages. The weight of a stage that reads a
+#'   parameter shows as 1; the columns `contact_param` (the parameter's name,
+#'   `""` for a number) and `contact_reduction` (whether the weight is 1 minus
+#'   it) say which.
 #' @examples
 #' # An SIR, from scratch
 #' flu <- virus("Flu")
@@ -155,8 +174,25 @@ set_contact <- function(virus, stage, weight) {
 
   stopifnot_virus(virus)
   stopifnot_string(stage)
-  stopifnot_double(weight, lb = 0)
+  stopifnot_scalar(stage)
+  stopifnot_scalar(weight)
+  if (is.character(weight))
+    return(invisible(set_contact_param_cpp(virus, stage, weight)))
+  stopifnot_double(weight, lb = 0, ub = 1)
   invisible(set_contact_cpp(virus, stage, as.double(weight)))
+
+}
+
+#' @export
+#' @rdname virus
+set_contact_reduction <- function(virus, stage, param) {
+
+  stopifnot_virus(virus)
+  stopifnot_string(stage)
+  stopifnot_string(param)
+  stopifnot_scalar(stage)
+  stopifnot_scalar(param)
+  invisible(set_contact_reduction_cpp(virus, stage, param))
 
 }
 

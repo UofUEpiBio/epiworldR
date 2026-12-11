@@ -78,6 +78,10 @@
 #' `-log(1 - p)`, is multiplied by the weight, so a contact of probability `p`
 #' counts as `1 - (1 - p)^weight`: 0 turns the layer off, 1 changes nothing, 2
 #' is two independent exposures, and a layer without a weight has weight 1.
+#' - Who takes part is also set by the virus: a stage's contact weight
+#' ([set_contact()]) takes its agents out of the layers (0) or thins their
+#' contacts (a fraction, or a model parameter); a thinned contact is not
+#' logged by the tracing below.
 #' - `add_target_layer()` restricts the layer to some diseases, by name (see
 #' [get_diseases()]), as [add_target_tool()] does for tools; the names are
 #' checked when the model runs. A layer without targets spreads every disease.

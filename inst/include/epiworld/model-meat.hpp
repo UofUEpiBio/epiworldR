@@ -1730,6 +1730,9 @@ inline void Model::update_state() {
     if (post_sampling_on)
         post_sampling_scratch.clear();
 
+    // The weights that are parameters, as the step finds them
+    contact_weights_refresh(false);
+
     const bool directed = has_pull_only_layer();
 
     const bool push =
@@ -1930,6 +1933,7 @@ inline void Model::reset() {
 
     // Who transmits and who is excluded, which the layers read
     state_masks_build();
+    contact_weights_refresh(true);
 
     // The layers come first: what is distributed below (viruses, tools,
     // the global events' set-up) sees the run's contacts -- the queue

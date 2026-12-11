@@ -788,6 +788,14 @@ set_contact_cpp <- function(virus, stage, weight) {
   .Call(`_epiworldR_set_contact_cpp`, virus, stage, weight)
 }
 
+set_contact_param_cpp <- function(virus, stage, param) {
+  .Call(`_epiworldR_set_contact_param_cpp`, virus, stage, param)
+}
+
+set_contact_reduction_cpp <- function(virus, stage, param) {
+  .Call(`_epiworldR_set_contact_reduction_cpp`, virus, stage, param)
+}
+
 add_infection_cpp <- function(virus, from, to, rate, name) {
   .Call(`_epiworldR_add_infection_cpp`, virus, from, to, rate, name)
 }

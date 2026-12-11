@@ -109,7 +109,10 @@ jobs:
           R CMD build .
           R CMD check  --no-manual epiworldRShiny_*tar.gz
 
+  # Skipped on v1-layers too: the CRAN release of epiworldRShiny uses the 0.x
+  # API, so it fails against epiworldR 1.0.0 until a ported release is on CRAN.
   epiworldRShiny-cran:
+    if: ${{ !(github.base_ref == 'v1-layers' || github.ref_name == 'v1-layers') }}
     runs-on: ubuntu-latest
     container: rocker/tidyverse:4.4.0
 

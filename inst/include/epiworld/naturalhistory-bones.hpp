@@ -274,7 +274,13 @@ protected:
     static uint64_t next_key();
     std::vector< std::string > stage_labels;
     std::vector< unsigned int > stage_flags;
-    std::vector< epiworld_double > stage_contact;
+    std::vector< epiworld_double > stage_contact; ///< 1 for a parameter (see set_contact())
+    /// A stage weight read from a parameter: the value, or 1 minus it
+    struct ContactParam {
+        ParamRef ref;
+        bool reduction;
+    };
+    std::vector< std::optional< ContactParam > > stage_contact_ref; ///< The parameter, if any
     std::vector< Transition > transitions;
 
     // Derived by finalize()
@@ -298,9 +304,42 @@ public:
     /// Adds a stage; returns its id. Flags: `stage::carrier`, `stage::infectious`.
     int add_stage(std::string label, unsigned int flags = 0u);
 
-    /// Contact weight of a stage (default 1). 0 takes its agents out of every
-    /// layer: they are not met and do not transmit.
+    /**
+     * @brief Contact weight of a stage (default 1), in `[0, 1]`.
+     * @details 0 takes its agents out of every layer: they are not met and do
+     * not transmit. A weight `w` between 0 and 1 *thins* the contacts: the
+     * agents are in the layers, and a contact with one of them happens with
+     * `w` times the probability it would have at weight 1 (between two
+     * agents the weights multiply; a thinned contact is not logged). This is
+     * not the layer's weight (`ContactLayer::set_weight()`), which keeps the
+     * contact and scales its hazard.
+     */
     void set_contact(int s, epiworld_double weight);
+
+    /**
+     * @brief Contact weight of a stage, read from the model parameter `param`
+     * at every step.
+     * @details The agents are always in the layers (a value of 0 thins every
+     * contact with them, it does not take them out as `set_contact(s, 0.0)`
+     * does). The model throws, when the weight is read, if the parameter does
+     * not exist or is outside `[0, 1]`.
+     */
+    void set_contact(int s, std::string param);
+    void set_contact(int s, const char * param)
+    {
+        set_contact(s, std::string(param));
+    }
+
+    /**
+     * @brief Contact weight of a stage, 1 minus the model parameter `param`
+     * (a reduction of contacts, such as measles' "Rash reduction contact
+     * rate"), read at every step as `set_contact(s, param)` reads it.
+     */
+    void set_contact_reduction(int s, std::string param);
+
+    /// The stage's weight in `model` now (reads the parameter, if it has
+    /// one; throws if it is outside `[0, 1]`).
+    epiworld_double contact_weight(int s, const Model & model) const;
 
     TransitionRef infection(Nodes from, int to, Value per_contact);
     TransitionRef rate(Nodes from, int to, Value daily_probability);
@@ -316,7 +355,29 @@ public:
 
     bool is_carrier(int s) const { return (stage_flags.at(s) & stage::carrier) != 0u; }
     bool is_infectious(int s) const { return (stage_flags.at(s) & 2u) != 0u; }
+    /// The stage's weight (1 if it is a parameter, see `get_contact_param()`)
     epiworld_double get_contact(int s) const { return stage_contact.at(s); }
+    /// Whether some stage's weight is a parameter
+    bool has_contact_param() const
+    {
+        return std::any_of(
+            stage_contact_ref.begin(), stage_contact_ref.end(),
+            [](const auto & ref) { return ref.has_value(); }
+        );
+    }
+    /// The parameter that is the stage's weight ("" if it is a number)
+    std::string get_contact_param(int s) const
+    {
+        const auto & ref = stage_contact_ref.at(s);
+        return ref ? ref->ref.name() : std::string();
+    }
+    /// Whether the stage's weight is 1 minus its parameter
+    /// (`set_contact_reduction()`)
+    bool is_contact_reduction(int s) const
+    {
+        const auto & ref = stage_contact_ref.at(s);
+        return ref && ref->reduction;
+    }
 
     /// The stage's id, by label (throws if absent).
     int stage_id(std::string_view label) const;

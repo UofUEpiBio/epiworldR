@@ -314,6 +314,7 @@ inline int NaturalHistory::add_stage(std::string label, unsigned int flags)
     stage_labels.push_back(std::move(label));
     stage_flags.push_back(flags);
     stage_contact.push_back(1.0);
+    stage_contact_ref.emplace_back();
     finalized = false;
 
     return static_cast< int >(stage_labels.size() - 1u);
@@ -324,14 +325,52 @@ inline void NaturalHistory::set_contact(int s, epiworld_double weight)
 {
     check_stage(s, "");
 
-    // Fractional weights come with the statuses (NH-2)
-    if ((weight != 0.0) && (weight != 1.0))
+    if (!(weight >= 0.0) || (weight > 1.0))
         throw std::invalid_argument(
-            "For now, a stage's contact weight is 0 or 1 (stage \"" +
-            stage_labels[s] + "\")."
+            "The contact weight of stage \"" + stage_labels[s] + "\" of \"" +
+            name + "\" is " + std::to_string(weight) + ", and a weight is "
+            "between 0 and 1."
         );
 
     stage_contact[s] = weight;
+    stage_contact_ref[s].reset();
+}
+
+inline void NaturalHistory::set_contact(int s, std::string param)
+{
+    check_stage(s, "");
+
+    // Present: the weight is read at every step (see contact_weight())
+    stage_contact[s] = 1.0;
+    stage_contact_ref[s] = ContactParam{ParamRef(std::move(param)), false};
+}
+
+inline void NaturalHistory::set_contact_reduction(int s, std::string param)
+{
+    set_contact(s, std::move(param));
+    stage_contact_ref[s]->reduction = true;
+}
+
+inline epiworld_double NaturalHistory::contact_weight(
+    int s,
+    const Model & model
+) const
+{
+    const auto & ref = stage_contact_ref.at(s);
+    if (!ref)
+        return stage_contact.at(s);
+
+    const epiworld_double value = ref->ref(model);
+    const epiworld_double w = ref->reduction ? (1.0 - value) : value;
+    if (!(w >= 0.0) || (w > 1.0))
+        throw std::range_error(
+            "The contact weight of stage \"" + stage_labels[s] + "\" of \"" +
+            name + "\" is " + (ref->reduction ? "1 minus " : "") +
+            "the parameter \"" + ref->ref.name() + "\", whose value is " +
+            std::to_string(value) + ", and a weight is between 0 and 1."
+        );
+
+    return w;
 }
 
 inline int NaturalHistory::add_transition(Transition t)
@@ -458,6 +497,14 @@ inline bool NaturalHistory::same_structure(
         (transitions.size() != o.transitions.size())
     )
         return false;
+
+    for (size_t s = 0u; s < stage_labels.size(); ++s)
+    {
+        const int k = static_cast< int >(s);
+        if ((get_contact_param(k) != o.get_contact_param(k)) ||
+            (is_contact_reduction(k) != o.is_contact_reduction(k)))
+            return false;
+    }
 
     for (size_t k = 0u; k < transitions.size(); ++k)
     {

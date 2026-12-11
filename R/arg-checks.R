@@ -13,6 +13,12 @@ stopifany_na <- function(x) {
   }
 }
 
+# Checks if argument is one value, not NA
+stopifnot_scalar <- function(x) {
+  if (length(x) != 1L || is.na(x))
+    stop(paste(deparse(substitute(x)), "must be one value, not NA."))
+}
+
 # Checks if argument is a string
 stopifnot_string <- function(x) {
   if (!is.character(x)) {

@@ -1389,6 +1389,20 @@ extern "C" SEXP _epiworldR_set_contact_cpp(SEXP virus, SEXP stage, SEXP weight) 
   END_CPP11
 }
 // virus.cpp
+SEXP set_contact_param_cpp(SEXP virus, std::string stage, std::string param);
+extern "C" SEXP _epiworldR_set_contact_param_cpp(SEXP virus, SEXP stage, SEXP param) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(set_contact_param_cpp(cpp11::as_cpp<cpp11::decay_t<SEXP>>(virus), cpp11::as_cpp<cpp11::decay_t<std::string>>(stage), cpp11::as_cpp<cpp11::decay_t<std::string>>(param)));
+  END_CPP11
+}
+// virus.cpp
+SEXP set_contact_reduction_cpp(SEXP virus, std::string stage, std::string param);
+extern "C" SEXP _epiworldR_set_contact_reduction_cpp(SEXP virus, SEXP stage, SEXP param) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(set_contact_reduction_cpp(cpp11::as_cpp<cpp11::decay_t<SEXP>>(virus), cpp11::as_cpp<cpp11::decay_t<std::string>>(stage), cpp11::as_cpp<cpp11::decay_t<std::string>>(param)));
+  END_CPP11
+}
+// virus.cpp
 int add_infection_cpp(SEXP virus, strings from, std::string to, SEXP rate, SEXP name);
 extern "C" SEXP _epiworldR_add_infection_cpp(SEXP virus, SEXP from, SEXP to, SEXP rate, SEXP name) {
   BEGIN_CPP11
@@ -1687,8 +1701,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_epiworldR_set_agents_data_cpp",                  (DL_FUNC) &_epiworldR_set_agents_data_cpp,                   3},
     {"_epiworldR_set_contact_cpp",                      (DL_FUNC) &_epiworldR_set_contact_cpp,                       3},
     {"_epiworldR_set_contact_matrix_cpp",               (DL_FUNC) &_epiworldR_set_contact_matrix_cpp,                2},
+    {"_epiworldR_set_contact_param_cpp",                (DL_FUNC) &_epiworldR_set_contact_param_cpp,                 3},
     {"_epiworldR_set_contact_prob_cpp",                 (DL_FUNC) &_epiworldR_set_contact_prob_cpp,                  2},
     {"_epiworldR_set_contact_rate_cpp",                 (DL_FUNC) &_epiworldR_set_contact_rate_cpp,                  2},
+    {"_epiworldR_set_contact_reduction_cpp",            (DL_FUNC) &_epiworldR_set_contact_reduction_cpp,             3},
     {"_epiworldR_set_death_reduction_cpp",              (DL_FUNC) &_epiworldR_set_death_reduction_cpp,               2},
     {"_epiworldR_set_death_reduction_fun_cpp",          (DL_FUNC) &_epiworldR_set_death_reduction_fun_cpp,           3},
     {"_epiworldR_set_death_reduction_ptr_cpp",          (DL_FUNC) &_epiworldR_set_death_reduction_ptr_cpp,           3},

@@ -41,6 +41,26 @@ SEXP set_contact_cpp(SEXP virus, std::string stage, double weight) {
 
 }
 
+[[cpp11::register]]
+SEXP set_contact_param_cpp(SEXP virus, std::string stage, std::string param) {
+
+  WrapVirus(vptr)(virus);
+  vptr->set_contact(stage_from_label(*vptr, stage), param);
+  return virus;
+
+}
+
+[[cpp11::register]]
+SEXP set_contact_reduction_cpp(
+  SEXP virus, std::string stage, std::string param
+) {
+
+  WrapVirus(vptr)(virus);
+  vptr->set_contact_reduction(stage_from_label(*vptr, stage), param);
+  return virus;
+
+}
+
 // Names the transition just declared, if given a name
 static int name_transition(TransitionRef ref, SEXP name) {
 
@@ -137,6 +157,8 @@ cpp11::writable::list get_stages_virus_cpp(SEXP virus) {
   cpp11::writable::strings labels;
   cpp11::writable::logicals carrier, infectious;
   cpp11::writable::doubles contact;
+  cpp11::writable::strings contact_param;
+  cpp11::writable::logicals contact_reduction;
   if (nh != nullptr)
     for (int s = 0; s < static_cast< int >(nh->get_n_stages()); ++s)
     {
@@ -144,13 +166,17 @@ cpp11::writable::list get_stages_virus_cpp(SEXP virus) {
       carrier.push_back(nh->is_carrier(s) ? TRUE : FALSE);
       infectious.push_back(nh->is_infectious(s) ? TRUE : FALSE);
       contact.push_back(nh->get_contact(s));
+      contact_param.push_back(nh->get_contact_param(s));
+      contact_reduction.push_back(nh->is_contact_reduction(s) ? TRUE : FALSE);
     }
 
   return cpp11::writable::list({
     "stage"_nm = labels,
     "carrier"_nm = carrier,
     "infectious"_nm = infectious,
-    "contact"_nm = contact
+    "contact"_nm = contact,
+    "contact_param"_nm = contact_param,
+    "contact_reduction"_nm = contact_reduction
   });
 
 }

@@ -5,6 +5,21 @@ come from contact layers. This is a breaking release: code written for 0.x
 needs the changes below, and removed functions are defunct (calling them is an
 error that names the replacement; see `?"epiworldR-defunct"`).
 
+* Re-vendored to epiworld `2d34b4db` (Phase 7a, UofUEpiBio/epiworld#393).
+  A stage's contact weight can be a fraction: `set_contact(virus, stage, w)`
+  takes a number in `[0, 1]` (it was 0 or 1 in practice; a number outside the
+  range is an error) or the name of a model parameter, read at every step.
+  The new `set_contact_reduction(virus, stage, param)` takes 1 minus the
+  parameter (e.g., a reduction of contacts). A weight thins the contacts: a
+  contact with an agent of weight `w` happens with `w` times the probability,
+  weights multiply between agents, and a thinned contact is not logged by
+  `enable_tracing()`. A weight of 0 as a number still takes the agents out of
+  every layer; as a parameter, the agents stay in the layers and 0 thins all
+  their contacts. A parameter outside `[0, 1]` is an error when the model reads
+  it. `get_stages()` adds the columns `contact_param` and `contact_reduction`
+  when a virus has a parameter weight. Weights of 0 and 1 take no random
+  draw, so results of existing code do not change.
+
 * Re-vendored to epiworld `7d731a63` (Phase 6b, UofUEpiBio/epiworld#389).
   Runs are faster: the model keeps the hazard `-log(1 - p)` of the last
   probability it saw (consecutive contacts usually share it) and computes new
