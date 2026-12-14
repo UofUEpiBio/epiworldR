@@ -419,10 +419,10 @@ extern "C" SEXP _epiworldR_rm_globalevent_cpp(SEXP model, SEXP name) {
   END_CPP11
 }
 // events.cpp
-SEXP globalevent_fun_cpp(cpp11::function fun, std::string name, int day);
+SEXP globalevent_fun_cpp(SEXP fun, std::string name, int day);
 extern "C" SEXP _epiworldR_globalevent_fun_cpp(SEXP fun, SEXP name, SEXP day) {
   BEGIN_CPP11
-    return cpp11::as_sexp(globalevent_fun_cpp(cpp11::as_cpp<cpp11::decay_t<cpp11::function>>(fun), cpp11::as_cpp<cpp11::decay_t<std::string>>(name), cpp11::as_cpp<cpp11::decay_t<int>>(day)));
+    return cpp11::as_sexp(globalevent_fun_cpp(cpp11::as_cpp<cpp11::decay_t<SEXP>>(fun), cpp11::as_cpp<cpp11::decay_t<std::string>>(name), cpp11::as_cpp<cpp11::decay_t<int>>(day)));
   END_CPP11
 }
 // lfmcmc.cpp
